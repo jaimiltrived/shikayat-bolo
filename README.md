@@ -5,8 +5,8 @@
 
 [![Built with FastAPI](https://img.shields.io/badge/Backend-Python%20FastAPI-009688?style=flat-square)](https://fastapi.tiangolo.com/)
 [![Built with React](https://img.shields.io/badge/Frontend-React%20%2B%20Tailwind%20CSS-2563eb?style=flat-square)](https://react.dev/)
-[![Languages](https://img.shields.io/badge/Languages-Gujarati%20%7C%20Hindi%20%7C%20English-d97706?style=flat-square)](#multilingual-voice-flow)
-[![Zero Typing](https://img.shields.io/badge/Accessibility-100%25%20Voice--First-15803d?style=flat-square)](#accessibility--edge-case-resilience)
+[![Languages](https://img.shields.io/badge/Languages-Gujarati%20%7C%20Hindi%20%7C%20English-d97706?style=flat-square)](#3-core-capabilities)
+[![Zero Typing](https://img.shields.io/badge/Accessibility-100%25%20Voice--First-15803d?style=flat-square)](#4-accessibility--edge-case-resilience)
 
 ---
 
@@ -155,5 +155,3 @@ $env:ANTHROPIC_API_KEY="your-api-key"
 - **Pilot Target**: 5,000 households across 2 Gujarat talukas (Saurashtra / Kathiawad)
 - **Success Metrics**: `80%+` completion rate • `< 5 min` per complaint • `95%+` number accuracy after read-back
 - **Next Phase**: Toll-free **IVR phone-call mode** (no smartphone required), offline draft queueing, and expansion to water, gas, and municipal grievances.
-#   s h i k a y a t - b o l o  
- 
