@@ -1,46 +1,56 @@
 /**
  * API client for Shikayat Bolo Python FastAPI backend.
- * Includes a lightweight local fallback if backend is unreachable.
+ * Automatically falls back to in-browser NLU/OCR/RAG when deployed as a
+ * static site (e.g. GitHub Pages).
  */
 
-export async function extractFromBackend(payload) {
-  const res = await fetch('/api/extract', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    throw new Error(`Extract failed: ${res.status}`);
+import {
+  localAnalyze,
+  localExtract,
+  localGenerateLetter,
+  localOcrBill,
+  localStatus,
+  localSubmit,
+} from './localFallback';
+
+async function postJsonOrFallback(url, body, fallbackFn) {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch {
+    return fallbackFn();
   }
-  return res.json();
 }
 
-export async function generateLetterFromBackend(data) {
-  const res = await fetch('/api/letter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+export function extractFromBackend(payload) {
+  return postJsonOrFallback('/api/extract', payload, () => localExtract(payload));
+}
+
+export function generateLetterFromBackend(data) {
+  return postJsonOrFallback(
+    '/api/letter',
+    {
       consumer_no: data.consumerNo,
       month: data.month,
       current_amount: Number(data.currentAmount),
       usual_amount: Number(data.usualAmount),
       meter_reading: data.meterReading || null,
       reason: data.reason || 'other',
-      
       reason_detail: data.reasonDetail || '',
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Letter generation failed: ${res.status}`);
-  }
-  return res.json();
+    },
+    () => localGenerateLetter(data)
+  );
 }
 
-export async function submitComplaintToBackend(data, letter, lang) {
-  const res = await fetch('/api/submit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+export function submitComplaintToBackend(data, letter, lang) {
+  return postJsonOrFallback(
+    '/api/submit',
+    {
       consumer_no: data.consumerNo,
       month: data.month,
       current_amount: Number(data.currentAmount),
@@ -50,39 +60,33 @@ export async function submitComplaintToBackend(data, letter, lang) {
       reason_detail: data.reasonDetail || '',
       letter,
       lang,
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Submit failed: ${res.status}`);
-  }
-  return res.json();
+    },
+    () => localSubmit()
+  );
 }
 
 export async function fetchComplaintStatus(complaintId) {
-  const res = await fetch(`/api/status/${encodeURIComponent(complaintId)}`);
-  if (!res.ok) {
-    throw new Error(`Status check failed: ${res.status}`);
+  try {
+    const res = await fetch(`/api/status/${encodeURIComponent(complaintId)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch {
+    return localStatus(complaintId);
   }
-  return res.json();
 }
 
-export async function ocrBillFromBackend(filename, imageBase64 = null) {
-  const res = await fetch('/api/ocr-bill', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ filename, image_base64: imageBase64 }),
-  });
-  if (!res.ok) {
-    throw new Error(`OCR failed: ${res.status}`);
-  }
-  return res.json();
+export function ocrBillFromBackend(filename, imageBase64 = null) {
+  return postJsonOrFallback(
+    '/api/ocr-bill',
+    { filename, image_base64: imageBase64 },
+    () => localOcrBill()
+  );
 }
 
-export async function analyzeComplaintFromBackend(data, billScanned = false) {
-  const res = await fetch('/api/analyze', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+export function analyzeComplaintFromBackend(data, billScanned = false) {
+  return postJsonOrFallback(
+    '/api/analyze',
+    {
       consumer_no: data.consumerNo || null,
       month: data.month || null,
       current_amount: data.currentAmount != null ? Number(data.currentAmount) : null,
@@ -91,10 +95,7 @@ export async function analyzeComplaintFromBackend(data, billScanned = false) {
       reason: data.reason || null,
       bill_scanned: billScanned,
       confirmed: true,
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Analyze failed: ${res.status}`);
-  }
-  return res.json();
+    },
+    () => localAnalyze(data, billScanned)
+  );
 }
